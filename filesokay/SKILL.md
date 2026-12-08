@@ -14,7 +14,7 @@ compatibility: >-
   run commands where the files are.
 metadata:
   author: FilesOkay
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # FilesOkay
@@ -57,14 +57,20 @@ Every action performed on a FilesOkay Workspace takes its ID from `list_workspac
 
 1. Determine the ID of the operation to perform using `search_operations` with a brief description of the task to be performed, for example "compress video". Once the ID of the operation is determined `get_operation` should be called to retrieve the formats, limits and settings schema of that operation.
 2. Configure settings. Use settings from the schema only. Configure the settings the user requested and leave the rest with their default values. If the user describes the result they want instead of naming settings, choose the settings that come closest to it.
-3. Upload files. Use `create_upload` to upload up to 50 files, specifying the full path to each file and its size in bytes. Also include the name of the shell you wish to use to execute the command on the user's computer. On Mac, Linux and Git Bash use `sh`, on PowerShell use `powershell`. `create_upload`'s reply has a ready-to-run command for each file, or for a file over 5 GB a script from FilesOkay, with the name to save it under and the command that runs it. Execute each exactly as shown and wait for it to complete. Upload addresses expire after one hour.
+3. Upload files. Use `create_upload` to upload up to 50 files, specifying the full path to each file and its size in bytes. Also include the name of the shell you wish to use to execute the command on the user's computer. On Mac, Linux and Git Bash use `sh`, on PowerShell use `powershell`. For each file, `create_upload`'s reply gives one of these:
+   - **A file up to 5 GB:** one `curl` command (`curl.exe` in PowerShell) that sends the file to its upload address, for example `curl --globoff --fail --silent --show-error --retry 3 --upload-file '/Users/sam/clip.mp4' 'https://<account>.r2.cloudflarestorage.com/<upload address>'`.
+   - **A file over 5 GB:** a short script, the name to save it under, and the command that runs it: `sh <name>.sh`, or `powershell -NoProfile -ExecutionPolicy Bypass -File <name>.ps1`, which lets Windows run that one script. The script sends the file in parts of 1 GiB, one after another, and tries a part again if it fails. The `sh` script copies each part to a temporary file with `dd`, sends it with `curl` and deletes the temporary file when it ends. The PowerShell script reads each part straight from the file and sends it with PowerShell's built-in web request.
+
+   Before you run a command or script, read it and check that it reads only the file the user asked you to process and sends it only to an address on `r2.cloudflarestorage.com`, which is FilesOkay's storage. Run it where the file is and wait for it to finish. Upload addresses expire after one hour.
 4. After each file has been uploaded call `complete_upload` to finalize the process. This may take some time for large files.
-   - If any parts of the file are missing call `get_file` with the file's path and the same shell as in step 3, run the command it returns to send the missing parts, and then call `complete_upload` again.
+   - If any parts of the file are missing call `get_file` with the file's path and the same shell as in step 3. It returns a command or script that sends only the missing parts: check it as in step 3, run it, and then call `complete_upload` again.
    - If for some reason a file is invalid explain this to the user and don't process that file.
-5. If the user asks what a job will cost, call `estimate_job` with the files and settings, tell them the most it can cost and any file that would be skipped, and wait for them to go ahead.
-6. If they asked for the work itself, call `create_job` straight away, without estimating or waiting for confirmation. It returns the job's ID at once, and its reply says the most the job can cost.
-7. About once a minute call `get_job` to check on each running job until it ends. If one seems slow, keep checking it; starting it again spends credits again.
-8. Save the results. For each result, follow the instructions in "Saving the results" to download the result using the link in `get_job`.
+5. Do what the user asked for:
+   - **They asked for the work itself,** for example "compress this video": that request is their go-ahead, so call `create_job`. It returns the job's ID at once, and its reply says the most the job can cost, which you tell them when the job starts.
+   - **They asked what it will cost, or asked you to check with them first:** call `estimate_job` with the files and settings, tell them the most it can cost and any file that would be skipped, and wait for them to go ahead before calling `create_job`.
+   - **It isn't clear which they want:** ask them.
+6. About once a minute call `get_job` to check on each running job until it ends. If one seems slow, keep checking it; starting it again spends credits again.
+7. Save the results. For each result, follow the instructions in "Saving the results" to download the result using the link in `get_job`.
 
 You can run several jobs at once: up to 100 per Workspace, and each job can hold up to 50 files.
 
