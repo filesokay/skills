@@ -1,6 +1,6 @@
 # FilesOkay skill for AI agents
 
-This skill teaches an AI agent, such as Claude Code, Codex or Cursor, to process files with FilesOkay. The agent finds the right operation, sends the files from your computer, runs the job on your Workspace's credits and saves the results where you ask.
+This skill teaches an AI agent, such as Claude Code, Codex or Cursor, to process files with FilesOkay. The agent finds the right operation, takes the files from your computer, your cloud storage or a link, runs the job on your Workspace's credits and saves the results where you ask.
 
 ## Install
 
@@ -17,7 +17,7 @@ gh skill install filesokay/skills filesokay
 
 You can also copy the `filesokay` folder into your agent's skills folder.
 
-FilesOkay works in Workspaces with an active subscription.
+Every new FilesOkay account gets 50 free credits, which work through the MCP server too. When they're used up, choose a [plan](https://filesokay.com/en/pricing) to keep going.
 
 ## License
 
